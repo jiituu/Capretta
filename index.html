@@ -262,15 +262,6 @@ body.fw .send-card{background:#E8EAEC}
 .lineup{position:absolute;left:0;right:0;top:clamp(66px,9vh,86px);bottom:clamp(200px,34vh,340px);display:grid;grid-template-columns:repeat(7,1fr);z-index:0}
 .lineup img{width:100%;height:100%;object-fit:cover;object-position:50% 40%;display:block;animation:rise 1.6s cubic-bezier(.2,.7,.1,1) both}
 .lineup::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:12%;background:linear-gradient(to top,var(--base) 10%,rgba(222,225,228,0))}
-.cols-nav{display:flex;flex-direction:column;width:min(400px,100%);border-top:1px solid var(--line);flex-shrink:0}
-.cols-nav a{display:grid;grid-template-columns:30px 1fr auto 18px;gap:12px;align-items:baseline;padding:13px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink);font-size:16px;transition:padding .4s cubic-bezier(.2,.7,.1,1)}
-.cols-nav a:hover{padding-left:8px}
-.cols-nav .cn-n,.cols-nav .cn-c{font-size:12px;color:#BDBAB3;letter-spacing:.06em;font-variant-numeric:tabular-nums}
-.cols-nav .cn-a{text-align:right;transition:transform .4s}
-.cols-nav a:hover .cn-a{transform:translateY(3px)}
-@media (max-width:820px){.cols-nav{width:100%;margin-top:22px}}
-.fw-intro .lineup img,.fw-intro .word span{animation-play-state:paused}
-.fw-intro.in .lineup img,.fw-intro.in .word span{animation-play-state:running}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 .fw-intro .intro-row{color:var(--soft)}
 .fw-intro .intro-row p{color:var(--ink)}
@@ -282,7 +273,8 @@ body.fw .send-card{background:#E8EAEC}
 @media (max-width:820px){
   .top{row-gap:10px;transition:background-color .4s,box-shadow .4s}
   .top.scrolled{background:color-mix(in srgb,var(--base) 94%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 1px 0 var(--line)}
-  .lineup{grid-template-columns:repeat(3,1fr);top:72px;bottom:clamp(230px,36vh,320px)}
+  .top .season{display:flex;grid-column:1/-1;grid-row:2;font-size:12px;gap:16px}
+  .lineup{grid-template-columns:repeat(3,1fr);top:96px;bottom:clamp(230px,36vh,320px)}
   .lineup img:nth-child(1),.lineup img:nth-child(3),.lineup img:nth-child(5),.lineup img:nth-child(7){display:none}
 }
 @media (max-width:640px){
@@ -296,7 +288,7 @@ body.fw .send-card{background:#E8EAEC}
 
 <header class="top">
   <a class="mark" href="#" id="home">CÁPRETTA</a>
-  <span class="season" id="seasonLbl" aria-live="polite">Pre-Fall 2027</span>
+  <span class="season col-tabs" role="group" aria-label="Collection"><button data-col-tab="pf" aria-current="true">Pre-Fall 2027</button><button data-col-tab="fw" aria-current="false">Fall Winter 2027</button></span>
   <nav class="nav">
     <button id="indexBtn" aria-pressed="false">Looks</button>
     <button id="wishBtn">Wishlist <span id="wishCount" class="count">0</span></button>
@@ -310,10 +302,7 @@ body.fw .send-card{background:#E8EAEC}
   <h1 class="word" id="word" aria-label="Cápretta">CÁPRETTA</h1>
   <div class="intro-row">
     <p>Pre-Fall 2027.<br><br>A preview of six looks from the thirty-one-piece collection. Explore each look to discover available colors and pricing. View the full collection using the link above.</p>
-    <nav class="cols-nav" aria-label="Collections">
-      <a href="#flight" data-col-go="pf"><span class="cn-n">01</span><span class="cn-t">Pre-Fall 2027</span><span class="cn-c">31 looks</span><span class="cn-a" aria-hidden="true">↓</span></a>
-      <a href="#fall-winter" data-col-go="fw"><span class="cn-n">02</span><span class="cn-t">Fall Winter 2027</span><span class="cn-c">44 looks</span><span class="cn-a" aria-hidden="true">↓</span></a>
-    </nav>
+    <span class="hint">Scroll <i></i></span>
   </div>
 </section>
 
@@ -359,7 +348,7 @@ body.fw .send-card{background:#E8EAEC}
 
 </main>
 
-<main class="col-page" id="fwPage">
+<main class="col-page" id="fwPage" hidden>
 <section class="fw-intro" id="fwIntro">
   <div class="lineup" id="fwLineup" aria-hidden="true"></div>
   <h1 class="word" aria-label="Cápretta">CÁPRETTA</h1>
@@ -684,7 +673,7 @@ $('#fwChapters').querySelectorAll('button').forEach(b => b.addEventListener('cli
 $('#fwFlight').addEventListener('slide', e => { const i = e.detail; const c = i >= CH[2] ? 2 : i >= CH[1] ? 1 : 0; $('#fwChapters').querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-current', String(k === c))); });
 addEventListener('resize', () => sliders.forEach(s => s.update())); addEventListener('load', () => sliders.forEach(s => s.update()));
 document.addEventListener('click', e => { const b = e.target.closest('.bk-img, .bk-view'); if (b) openLook(b.dataset.col || 'pf', b.dataset.room); });
-function openLook(c, room){ if (c !== col) setCol(c); openDetail(LOOKS.findIndex(l => l.room === room)); }
+function openLook(c, room){ if (c !== col) setCol(c, {keepScroll:true}); openDetail(LOOKS.findIndex(l => l.room === room)); }
 
 addEventListener('keydown', e => {
   if ($('#detail').classList.contains('open')){
@@ -745,7 +734,7 @@ function openDetail(i){
 }
 function closeDetail(){
   $('#detail').classList.remove('open'); document.body.style.overflow = '';
-  if (lastFocus) lastFocus.focus(); sync();
+  if (lastFocus) lastFocus.focus();
 }
 $('#dClose').addEventListener('click', closeDetail);
 $('#dPrev').addEventListener('click', () => openDetail((dIndex - 1 + N) % N));
@@ -771,35 +760,31 @@ function renderGrid(){
 }
 function applyFilter(){ $('#grid').querySelectorAll('.tile-wrap').forEach(t => { const l = LOOKS[+t.dataset.i]; t.hidden = !(filter === 'All' || COLS[col].match(l, filter)); }); }
 function openIndex(){ lastFocus = document.activeElement; $('#index').classList.add('open'); $('#indexBtn').setAttribute('aria-pressed','true'); document.body.style.overflow = 'hidden'; $('#iClose').focus(); }
-function closeIndex(keep){ $('#index').classList.remove('open'); $('#indexBtn').setAttribute('aria-pressed','false'); if (!keep){ document.body.style.overflow = ''; if (lastFocus) lastFocus.focus(); sync(); } }
+function closeIndex(keep){ $('#index').classList.remove('open'); $('#indexBtn').setAttribute('aria-pressed','false'); if (!keep){ document.body.style.overflow = ''; if (lastFocus) lastFocus.focus(); } }
 $('#indexBtn').addEventListener('click', () => $('#index').classList.contains('open') ? closeIndex() : openIndex());
 $('#iClose').addEventListener('click', () => closeIndex());
 document.querySelectorAll('#openIndex2, [data-open-index]').forEach(b => b.addEventListener('click', openIndex));
 document.querySelectorAll('#restart, [data-top]').forEach(b => b.addEventListener('click', () => scrollTo({top:0, behavior: reduce ? 'auto' : 'smooth'})));
 $('#home').addEventListener('click', e => { e.preventDefault(); closeDetail(); closeIndex(); scrollTo({top:0, behavior: reduce ? 'auto' : 'smooth'}); });
 
-/* collection follows what is on screen: page turns light grey when Fall Winter comes into view */
-function setCol(c){
+/* switch collection */
+function setCol(c, o = {}){
   if (!COLS[c]) c = 'pf';
+  const changed = c !== col;
   col = c; LOOKS = COLS[c].looks; N = LOOKS.length; filter = 'All';
   document.body.classList.toggle('fw', c === 'fw');
   root.style.colorScheme = c === 'fw' ? 'light' : 'dark';
+  $('#pfPage').hidden = c !== 'pf'; $('#fwPage').hidden = c !== 'fw';
   document.querySelectorAll('[data-col-tab]').forEach(b => b.setAttribute('aria-current', String(b.dataset.colTab === c)));
-  $('#seasonLbl').textContent = COLS[c].name;
   document.title = COLS[c].title;
   renderSwatches(); renderGrid(); updateWishBtn();
+  if (!o.noHash){ try { history.replaceState(null, '', COLS[c].hash ? '#' + COLS[c].hash : location.pathname + location.search); } catch(e){} }
+  if (changed && !o.keepScroll) scrollTo(0, 0);
+  requestAnimationFrame(() => sliders.forEach(s => s.update()));
 }
-const sectionCol = () => $('#fwPage').getBoundingClientRect().top < innerHeight * 0.6 ? 'fw' : 'pf';
-function sync(){ if (['detail','index','wish','appt'].some(id => $('#' + id).classList.contains('open'))) return; const c = sectionCol(); if (c !== col) setCol(c); }
-let syncTick = false;
-addEventListener('scroll', () => { if (!syncTick){ syncTick = true; requestAnimationFrame(() => { sync(); syncTick = false; }); } }, {passive:true});
-function jump(c){ if (c === 'fw') $('#fwPage').scrollIntoView({behavior: reduce ? 'auto' : 'smooth'}); else if (c === 'pf' && scrollY > innerHeight) scrollTo({top:0, behavior: reduce ? 'auto' : 'smooth'}); else $('#flight').scrollIntoView({behavior: reduce ? 'auto' : 'smooth'}); }
-document.querySelectorAll('[data-col-tab]').forEach(b => b.addEventListener('click', () => setCol(b.dataset.colTab)));
-document.querySelectorAll('[data-col-go]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); jump(b.dataset.colGo); }));
+document.querySelectorAll('[data-col-tab], [data-col-go]').forEach(b => b.addEventListener('click', () => setCol(b.dataset.colTab || b.dataset.colGo, {keepScroll: $('#index').classList.contains('open')})));
 const fromHash = () => /^#(fw|fall|fall-?winter)/i.test(location.hash) ? 'fw' : 'pf';
-addEventListener('hashchange', () => { if (fromHash() === 'fw') jump('fw'); });
-(function(){ const el = $('#fwIntro'); if (reduce || !('IntersectionObserver' in window)){ el.classList.add('in'); return; }
-  const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting){ el.classList.add('in'); io.disconnect(); } }), {threshold:0.2}); io.observe(el); })();
+addEventListener('hashchange', () => setCol(fromHash(), {noHash:true}));
 /* ===== contact: everything goes to info@capretta.co through the visitor's own email app ===== */
 const TO = 'info@capretta.co';
 let sendReturn = null, sendFull = '';
@@ -912,16 +897,15 @@ $('#apptForm').addEventListener('submit', e => {
 /* open/close for wishlist + appointments */
 let sheetReturn = null;
 function openSheet(id){ ['detail','index','wish','appt'].forEach(s => { if (s !== id) $('#' + s).classList.remove('open'); }); sheetReturn = document.activeElement; const s = $('#' + id); s.scrollTop = 0; s.classList.add('open'); document.body.style.overflow = 'hidden'; if (id === 'appt'){ prefill($('#apptForm')); $('#apptWithWish').checked = wishRows().rows.length > 0; const d = $('#apptDate'); if (col === 'fw') d.removeAttribute('max'); else d.max = d.dataset.pfmax; $('#appt .sheet-sub').textContent = col === 'fw' ? 'See the collection in person or on a video call.' : 'See the collection in person or on a video call before orders close on January 15.'; } if (id === 'wish') prefill($('#wishForm')); s.querySelector('.x').focus(); }
-function closeSheet(id){ $('#' + id).classList.remove('open'); document.body.style.overflow = ''; if (sheetReturn) sheetReturn.focus(); sync(); }
+function closeSheet(id){ $('#' + id).classList.remove('open'); document.body.style.overflow = ''; if (sheetReturn) sheetReturn.focus(); }
 $('#wishBtn').addEventListener('click', () => openSheet('wish'));
 document.querySelectorAll('#wishBtn2, [data-wish]').forEach(b => b.addEventListener('click', () => openSheet('wish')));
 $('#apptBtn').addEventListener('click', () => openSheet('appt'));
 document.querySelectorAll('#apptBtn2, [data-appt]').forEach(b => b.addEventListener('click', () => openSheet('appt')));
 $('#wClose').addEventListener('click', () => closeSheet('wish'));
 $('#aClose').addEventListener('click', () => closeSheet('appt'));
-setCol('pf');
+setCol(fromHash(), {noHash:true, keepScroll:true});
 renderWish(); updateWishBtn();
-if (fromHash() === 'fw') addEventListener('load', () => { $('#fwPage').scrollIntoView(); sync(); }); else sync();
 
 </script>
 </body>
